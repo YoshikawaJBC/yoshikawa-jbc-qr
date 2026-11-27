@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>吉川JBC カメラテスト</title>
+</head>
+<body>
+  <h2>吉川JBC カメラテスト</h2>
+  <button id="start">カメラを起動する</button>
+  <p id="message">待機中</p>
+  <video id="video" autoplay playsinline
+         style="width:100%;max-width:400px;"></video>
+
+  <script>
+    document.getElementById("start").onclick = async () => {
+      const message = document.getElementById("message");
+      const video = document.getElementById("video");
+
+      try {
+        const stream =
+          await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" }
+          });
+
+        video.srcObject = stream;
+        message.textContent = "カメラ起動成功！";
+
+      } catch (error) {
+        message.textContent =
+          "起動失敗：" + error.name + " / " + error.message;
+      }
+    };
+  </script>
+</body>
+</html>
