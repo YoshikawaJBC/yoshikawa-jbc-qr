@@ -3,32 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>吉川JBC カメラテスト</title>
+  <title>吉川JBC QR読み取りテスト</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body>
-  <h2>吉川JBC カメラテスト</h2>
-  <button id="start">カメラを起動する</button>
-  <p id="message">待機中</p>
-  <video id="video" autoplay playsinline
-         style="width:100%;max-width:400px;"></video>
+  <h2>吉川JBC QR読み取りテスト</h2>
+
+  <button id="startButton">読み取り開始</button>
+  <button id="stopButton">停止</button>
+
+  <div id="reader" style="width:100%;max-width:400px;"></div>
+
+  <h3>読み取った会員番号</h3>
+  <p id="result">まだ読み取っていません。</p>
 
   <script>
-    document.getElementById("start").onclick = async () => {
-      const message = document.getElementById("message");
-      const video = document.getElementById("video");
+    let scanner = null;
+    let reading = false;
+
+    document.getElementById("startButton").onclick = async () => {
+      if (reading) return;
+
+      scanner = new Html5Qrcode("reader");
 
       try {
-        const stream =
-          await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" }
-          });
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          (decodedText) => {
+            document.getElementById("result").textContent =
+              "読み取り成功！ 会員番号：" + decodedText;
+          }
+        );
 
-        video.srcObject = stream;
-        message.textContent = "カメラ起動成功！";
+        reading = true;
 
       } catch (error) {
-        message.textContent =
-          "起動失敗：" + error.name + " / " + error.message;
+        document.getElementById("result").textContent =
+          "起動エラー：" + error;
+      }
+    };
+
+    document.getElementById("stopButton").onclick = async () => {
+      if (scanner && reading) {
+        await scanner.stop();
+        reading = false;
+        document.getElementById("result").textContent =
+          "読み取りを停止しました。";
       }
     };
   </script>
