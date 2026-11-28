@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>吉川JBC QR読み取りテスト</title>
+  <title>吉川JBC 参加受付</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body>
-  <h2>吉川JBC QR読み取りテスト</h2>
+  <h2>吉川JBC 参加受付</h2>
 
   <button id="startButton">読み取り開始</button>
   <button id="stopButton">停止</button>
@@ -17,12 +17,24 @@
   <h3>読み取った会員番号</h3>
   <p id="result">まだ読み取っていません。</p>
 
+  <button id="receptionButton" disabled>
+    参加受付画面を開く
+  </button>
+
   <script>
     let scanner = null;
     let reading = false;
+    let memberNumber = "";
+
+    const result = document.getElementById("result");
+    const receptionButton =
+      document.getElementById("receptionButton");
 
     document.getElementById("startButton").onclick = async () => {
       if (reading) return;
+
+      receptionButton.disabled = true;
+      memberNumber = "";
 
       scanner = new Html5Qrcode("reader");
 
@@ -30,17 +42,40 @@
         await scanner.start(
           { facingMode: "environment" },
           { fps: 10, qrbox: 250 },
-          (decodedText) => {
-            document.getElementById("result").textContent =
-              "読み取り成功！ 会員番号：" + decodedText;
+          async (decodedText) => {
+            if (memberNumber) return;
+
+            const number = decodedText.trim();
+
+            if (!/^[0-9]+$/.test(number)) {
+              result.textContent = "QRコードの内容が正しくありません。";
+              return;
+            }
+
+            if (!(
+              (Number(number) >= 1 && Number(number) <= 20) ||
+              (Number(number) >= 1001 && Number(number) <= 1099)
+            )) {
+              result.textContent = "登録されていない会員番号です。";
+              return;
+            }
+
+            memberNumber = number;
+
+            result.textContent =
+              "読み取り成功！ 会員番号：" + memberNumber;
+
+            await scanner.stop();
+            reading = false;
+
+            receptionButton.disabled = false;
           }
         );
 
         reading = true;
 
       } catch (error) {
-        document.getElementById("result").textContent =
-          "起動エラー：" + error;
+        result.textContent = "起動エラー：" + error;
       }
     };
 
@@ -48,18 +83,20 @@
       if (scanner && reading) {
         await scanner.stop();
         reading = false;
-        document.getElementById("result").textContent =
-          "読み取りを停止しました。";
+        result.textContent = "読み取りを停止しました。";
       }
     };
-  </script>
-  <hr>
-<h3>Google認証 接続テスト</h3>
 
-<iframe
-  src="https://script.google.com/a/macros/yoshikawa.ed.jp/s/AKfycbwCfdxcoopYAnMQdrlqEVKgRjUozwNxT7gqEgu_4r8Kab3mZCXj0Xhs_2-aKM86_Qib/exec"
-  width="100%"
-  height="150">
-</iframe>
+    receptionButton.onclick = () => {
+      if (!memberNumber) return;
+
+      const url =
+        "https://script.google.com/a/macros/yoshikawa.ed.jp/s/AKfycbwCfdxcoopYAnMQdrlqEVKgRjUozwNxT7gqEgu_4r8Kab3mZCXj0Xhs_2-aKM86_Qib/exec";
+
+      window.location.href =
+        url + "?page=reception&member=" +
+        encodeURIComponent(memberNumber);
+    };
+  </script>
 </body>
 </html>
